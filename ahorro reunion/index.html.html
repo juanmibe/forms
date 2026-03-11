@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Formulario de Reunión · SafeFin</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --navy: #0d1f3c; --navy-mid: #1a3560;
+  --blue: #1a56db; --blue-soft: #e8f0fe; --blue-mid: #2563eb;
+  --sky: #60a5fa; --mint: #d1fae5; --mint-dark: #059669;
+  --gold: #f59e0b; --gold-pale: #fffbeb; --gold-dark: #b45309;
+  --surface: #f4f7ff; --white: #fff;
+  --border: #dde4f0; --ink: #0f172a; --ink-mid: #334155; --ink-soft: #64748b;
+  --orange: #ea580c;
+}
+body { background: var(--surface); font-family: 'Manrope', sans-serif; color: var(--ink); min-height: 100vh; }
+
+/* STICKY */
+.sticky-header { position: sticky; top: 0; z-index: 100; background: var(--navy); padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 16px rgba(13,31,60,0.4); }
+.sticky-header .logo { font-family: 'DM Serif Display', serif; font-size: 16px; color: white; font-style: italic; }
+.sticky-progress { display: flex; align-items: center; gap: 10px; }
+.pct-label { font-size: 12px; color: rgba(255,255,255,0.65); font-weight: 500; }
+.mini-bar { width: 120px; height: 4px; background: rgba(255,255,255,0.15); border-radius: 2px; overflow: hidden; }
+.mini-fill { height: 100%; background: linear-gradient(90deg, var(--sky), #34d399); border-radius: 2px; transition: width 0.4s ease; width: 0%; }
+
+/* HERO */
+.hero { background: linear-gradient(160deg, var(--navy) 0%, var(--navy-mid) 100%); padding: 50px 24px 68px; text-align: center; position: relative; overflow: hidden; }
+.hero::before { content: ''; position: absolute; top: -60px; right: -60px; width: 250px; height: 250px; border-radius: 50%; background: radial-gradient(circle, rgba(96,165,250,0.12) 0%, transparent 70%); }
+.hero::after { content: ''; position: absolute; bottom: -2px; left: 0; right: 0; height: 40px; background: var(--surface); clip-path: ellipse(55% 100% at 50% 100%); }
+.hero-tag { display: inline-flex; align-items: center; gap: 6px; background: rgba(96,165,250,0.15); border: 1px solid rgba(96,165,250,0.25); color: var(--sky); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; font-weight: 600; padding: 6px 16px; border-radius: 20px; margin-bottom: 20px; }
+.hero h1 { font-family: 'DM Serif Display', serif; font-size: clamp(26px, 5vw, 42px); color: white; line-height: 1.2; margin-bottom: 14px; }
+.hero h1 em { font-style: italic; background: linear-gradient(90deg, var(--sky), #34d399); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.hero p { color: rgba(255,255,255,0.65); font-size: 15px; font-weight: 300; max-width: 500px; margin: 0 auto; line-height: 1.75; }
+
+/* TABS */
+.tabs-nav { display: flex; overflow-x: auto; gap: 0; background: var(--white); border-bottom: 2px solid var(--border); padding: 0 16px; scrollbar-width: none; position: sticky; top: 52px; z-index: 90; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+.tabs-nav::-webkit-scrollbar { display: none; }
+.tab-btn { padding: 16px 18px; font-size: 12px; font-weight: 600; color: var(--ink-soft); background: none; border: none; border-bottom: 2px solid transparent; margin-bottom: -2px; cursor: pointer; white-space: nowrap; transition: all 0.2s; font-family: 'Manrope', sans-serif; display: flex; align-items: center; gap: 7px; }
+.tab-btn:hover { color: var(--blue); }
+.tab-btn.active { color: var(--blue); border-bottom-color: var(--blue); }
+.tab-num { width: 20px; height: 20px; background: var(--blue-soft); color: var(--blue); border-radius: 50%; font-size: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.tab-btn.active .tab-num { background: var(--blue); color: white; }
+
+/* CONTENT */
+.content { max-width: 760px; margin: 0 auto; padding: 32px 20px 80px; }
+.panel { display: none; }
+.panel.active { display: block; animation: fadeIn 0.35s ease; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+/* PANEL HEADER */
+.panel-header { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 24px; padding: 20px 24px; background: var(--white); border-radius: 14px; border: 1px solid var(--border); }
+.panel-icon { width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(135deg, var(--navy), var(--blue)); display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
+.panel-header h2 { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--navy); margin-bottom: 4px; }
+.panel-header p { font-size: 13px; color: var(--ink-soft); line-height: 1.6; font-weight: 300; }
+
+/* CARDS */
+.card { background: var(--white); border-radius: 12px; border: 1px solid var(--border); padding: 22px 24px; margin-bottom: 16px; }
+.card-title { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--blue); margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+.card-title::after { content: ''; flex: 1; height: 1px; background: var(--blue-soft); }
+
+/* FIELDS */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.field { margin-bottom: 16px; }
+.field:last-child { margin-bottom: 0; }
+.field label { display: block; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-mid); margin-bottom: 7px; }
+.field label .req { color: var(--blue); }
+.field input, .field select, .field textarea { width: 100%; padding: 12px 16px; border: 1.5px solid var(--border); border-radius: 9px; font-family: 'Manrope', sans-serif; font-size: 14px; color: var(--ink); background: var(--white); outline: none; transition: all 0.2s; appearance: none; }
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(26,86,219,0.08); }
+.field input::placeholder { color: #b0bcd4; }
+.field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%231a56db' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; cursor: pointer; }
+.field textarea { resize: vertical; min-height: 90px; line-height: 1.6; }
+.field .hint { font-size: 11px; color: var(--ink-soft); margin-top: 5px; line-height: 1.5; }
+
+/* CHIPS */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.chips label { padding: 8px 14px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-mid); cursor: pointer; background: var(--white); transition: all 0.18s; user-select: none; }
+.chips input { display: none; }
+.chips label:has(input:checked) { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); font-weight: 600; }
+.chips label:hover { border-color: var(--blue); }
+
+/* MONEY */
+.money-wrap { display: flex; border: 1.5px solid var(--border); border-radius: 9px; overflow: hidden; transition: all 0.2s; }
+.money-wrap:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(26,86,219,0.08); }
+.money-pre { background: var(--blue-soft); color: var(--blue); padding: 12px 14px; font-size: 12px; font-weight: 700; white-space: nowrap; border-right: 1.5px solid var(--border); letter-spacing: 0.5px; }
+.money-wrap input { border: none !important; box-shadow: none !important; border-radius: 0 !important; flex: 1; }
+
+/* ALERTS */
+.alert { padding: 14px 18px; border-radius: 10px; font-size: 13px; line-height: 1.6; margin-bottom: 16px; display: flex; gap: 10px; align-items: flex-start; }
+.alert-blue { background: var(--blue-soft); border: 1px solid rgba(26,86,219,0.2); color: #1e3a7a; }
+.alert-gold { background: var(--gold-pale); border: 1px solid rgba(245,158,11,0.25); color: var(--gold-dark); }
+.alert-mint { background: var(--mint); border: 1px solid rgba(5,150,105,0.2); color: #065f46; }
+.alert-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+/* INSTRUMENT CARDS */
+.instrument-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+.instr-card { position: relative; cursor: pointer; }
+.instr-card input { display: none; }
+.instr-inner { padding: 14px 16px; border: 1.5px solid var(--border); border-radius: 10px; background: var(--white); transition: all 0.2s; }
+.instr-card input:checked + .instr-inner { border-color: var(--blue); background: var(--blue-soft); }
+.instr-card:hover .instr-inner { border-color: var(--blue); }
+.instr-icon { font-size: 20px; margin-bottom: 6px; }
+.instr-name { font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 3px; }
+.instr-desc { font-size: 11px; color: var(--ink-soft); line-height: 1.4; }
+.instr-tag { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px; margin-top: 6px; }
+.tag-low { background: var(--mint); color: var(--mint-dark); }
+.tag-med { background: var(--gold-pale); color: var(--gold-dark); }
+.tag-high { background: #fee2e2; color: #b91c1c; }
+.instr-card input:checked + .instr-inner .instr-name { color: var(--blue); }
+
+/* SCALE */
+.scale-track { display: flex; gap: 6px; }
+.scale-track label { flex: 1; text-align: center; cursor: pointer; letter-spacing: 0; text-transform: none; font-weight: 400; }
+.scale-track input { display: none; }
+.scale-track .box { display: block; padding: 10px 4px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--ink-soft); transition: all 0.18s; margin-bottom: 5px; background: var(--white); }
+.scale-track label:has(input:checked) .box { background: var(--navy); border-color: var(--navy); color: white; }
+.scale-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--ink-soft); margin-top: 4px; }
+
+/* SLIDER */
+.slider-display { font-family: 'DM Serif Display', serif; font-size: 26px; color: var(--navy); margin-bottom: 10px; }
+.slider-display span { font-family: 'Manrope', sans-serif; font-size: 13px; color: var(--ink-soft); font-weight: 400; }
+input[type=range] { width: 100%; -webkit-appearance: none; height: 6px; border-radius: 3px; outline: none; cursor: pointer; border: none !important; box-shadow: none !important; background: linear-gradient(90deg, var(--blue) 0%, var(--border) 0%); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--navy); border: 3px solid var(--sky); cursor: pointer; box-shadow: 0 2px 8px rgba(13,31,60,0.3); }
+.slider-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-soft); margin-top: 6px; }
+
+/* NAV */
+.nav-row { display: flex; justify-content: space-between; align-items: center; margin-top: 28px; gap: 12px; }
+.btn-back { padding: 12px 24px; background: transparent; border: 1.5px solid var(--border); border-radius: 9px; color: var(--ink-soft); font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'Manrope', sans-serif; transition: all 0.2s; }
+.btn-back:hover { border-color: var(--blue); color: var(--blue); }
+.btn-next { flex: 1; max-width: 220px; padding: 14px 24px; background: linear-gradient(135deg, var(--blue), var(--blue-mid)); color: white; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: 'Manrope', sans-serif; transition: all 0.2s; box-shadow: 0 3px 12px rgba(26,86,219,0.25); }
+.btn-next:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(26,86,219,0.35); }
+.btn-finish { flex: 1; max-width: 280px; padding: 14px 24px; background: linear-gradient(135deg, var(--mint-dark), #10b981); color: white; border: none; border-radius: 9px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: 'Manrope', sans-serif; transition: all 0.2s; box-shadow: 0 3px 12px rgba(5,150,105,0.3); }
+.btn-finish:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(5,150,105,0.4); }
+.btn-finish:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+.error-msg { background: #fff5f5; border: 1px solid rgba(220,38,38,0.3); color: #b83232; padding: 12px 16px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; display: none; }
+
+/* SUCCESS */
+.success-screen { display: none; max-width: 580px; margin: 40px auto; text-align: center; padding: 20px; }
+.success-screen.show { display: block; animation: fadeIn 0.5s ease; }
+.big-icon { width: 84px; height: 84px; background: linear-gradient(135deg, var(--navy), var(--blue)); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 36px; margin: 0 auto 24px; box-shadow: 0 8px 28px rgba(26,86,219,0.3); }
+.success-screen h2 { font-family: 'DM Serif Display', serif; font-size: 30px; color: var(--navy); margin-bottom: 12px; }
+.success-screen p { color: var(--ink-soft); font-size: 14px; line-height: 1.75; margin-bottom: 24px; }
+.next-steps { background: var(--white); border-radius: 12px; padding: 22px 24px; text-align: left; border: 1px solid var(--border); margin-bottom: 24px; }
+.next-steps h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--blue); font-weight: 700; margin-bottom: 16px; }
+.step-item { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; line-height: 1.5; color: var(--ink-mid); }
+.step-item:last-child { border: none; }
+.step-num { width: 24px; height: 24px; background: linear-gradient(135deg, var(--blue), var(--sky)); color: white; border-radius: 50%; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.btn-reset { background: linear-gradient(135deg, var(--navy), var(--blue)); color: white; border: none; padding: 14px 36px; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: 'Manrope', sans-serif; transition: all 0.2s; }
+.btn-reset:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(26,86,219,0.3); }
+
+@media (max-width: 600px) {
+  .grid-2 { grid-template-columns: 1fr; }
+  .panel-header { flex-direction: column; }
+  .tab-btn .tab-label { display: none; }
+  .instrument-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="sticky-header">
+  <div class="logo">SafeFin</div>
+  <div class="sticky-progress">
+    <div class="mini-bar"><div class="mini-fill" id="miniFill"></div></div>
+    <div class="pct-label" id="pctLabel">0%</div>
+  </div>
+</div>
+
+<div class="hero">
+  <div class="hero-tag">📋 Diagnóstico de ahorro</div>
+  <h1>Diseñemos juntos<br>tu <em>plan ideal.</em></h1>
+  <p>Esta información nos permite llegar a la reunión con las herramientas de ahorro que realmente se ajustan a tu vida, tus metas y tu capacidad.</p>
+</div>
+
+<div class="tabs-nav" id="tabsNav">
+  <button class="tab-btn active" onclick="goPanel(1)" id="tab-1"><div class="tab-num">1</div><span class="tab-label">Perfil</span></button>
+  <button class="tab-btn" onclick="goPanel(2)" id="tab-2"><div class="tab-num">2</div><span class="tab-label">Metas</span></button>
+  <button class="tab-btn" onclick="goPanel(3)" id="tab-3"><div class="tab-num">3</div><span class="tab-label">Finanzas</span></button>
+  <button class="tab-btn" onclick="goPanel(4)" id="tab-4"><div class="tab-num">4</div><span class="tab-label">Riesgo</span></button>
+  <button class="tab-btn" onclick="goPanel(5)" id="tab-5"><div class="tab-num">5</div><span class="tab-label">Instrumentos</span></button>
+  <button class="tab-btn" onclick="goPanel(6)" id="tab-6"><div class="tab-num">6</div><span class="tab-label">Contexto</span></button>
+</div>
+
+<div class="content">
+
+<!-- PANEL 1: PERFIL -->
+<div class="panel active" id="panel-1">
+  <div class="panel-header">
+    <div class="panel-icon">👤</div>
+    <div><h2>Tu Perfil Personal</h2><p>Para entender tu momento de vida y diseñar un plan que tenga sentido para ti hoy y en el futuro — ese es nuestro trabajo.</p></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Datos básicos</div>
+    <div class="grid-2">
+      <div class="field"><label>Nombre completo <span class="req">*</span></label><input type="text" id="p1_nombre" placeholder="Nombres y apellidos"></div>
+      <div class="field"><label>WhatsApp / Teléfono <span class="req">*</span></label><input type="tel" id="p1_telefono" placeholder="3XX XXX XXXX"></div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label>Edad</label><input type="number" id="p1_edad" placeholder="Ej. 32" min="18" max="70"></div>
+      <div class="field"><label>Ciudad</label><input type="text" id="p1_ciudad" placeholder="Ej. Medellín"></div>
+    </div>
+    <div class="field"><label>Estado civil</label>
+      <div class="chips">
+        <label><input type="radio" name="p1_civil" value="Soltero/a"> Soltero/a</label>
+        <label><input type="radio" name="p1_civil" value="Casado/a o unión libre"> Casado/a o unión libre</label>
+        <label><input type="radio" name="p1_civil" value="Divorciado/a"> Divorciado/a</label>
+      </div>
+    </div>
+    <div class="field"><label>Personas que dependen económicamente de ti</label>
+      <div class="chips">
+        <label><input type="radio" name="p1_dep" value="Ninguna"> Ninguna</label>
+        <label><input type="radio" name="p1_dep" value="1"> 1</label>
+        <label><input type="radio" name="p1_dep" value="2"> 2</label>
+        <label><input type="radio" name="p1_dep" value="3 o más"> 3 o más</label>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Situación laboral</div>
+    <div class="field"><label>¿Cómo trabajas actualmente? <span class="req">*</span></label>
+      <div class="chips">
+        <label><input type="radio" name="p1_empleo" value="Empleado con contrato fijo"> 👔 Contrato fijo</label>
+        <label><input type="radio" name="p1_empleo" value="Empleado con contrato temporal"> 📅 Contrato temporal</label>
+        <label><input type="radio" name="p1_empleo" value="Independiente"> 🧑‍💻 Independiente</label>
+        <label><input type="radio" name="p1_empleo" value="Empresario o negocio propio"> 🏪 Empresario</label>
+        <label><input type="radio" name="p1_empleo" value="Pensionado"> 👴 Pensionado</label>
+      </div>
+    </div>
+    <div class="field"><label>¿Tu ingreso es estable o variable?</label>
+      <div class="chips">
+        <label><input type="radio" name="p1_estIngreso" value="Fijo y predecible mes a mes"> ✅ Fijo y predecible</label>
+        <label><input type="radio" name="p1_estIngreso" value="Variable pero con base constante"> 📊 Variable con base constante</label>
+        <label><input type="radio" name="p1_estIngreso" value="Muy variable, depende del mes"> ⚠️ Muy variable</label>
+      </div>
+    </div>
+  </div>
+  <div class="nav-row"><div></div><button class="btn-next" onclick="goPanel(2)">Mis metas →</button></div>
+</div>
+
+<!-- PANEL 2: METAS -->
+<div class="panel" id="panel-2">
+  <div class="panel-header">
+    <div class="panel-icon">🎯</div>
+    <div><h2>Tus Metas de Ahorro</h2><p>El instrumento correcto depende 100% de para qué y en cuánto tiempo necesitas el dinero. Cuéntanos tus sueños.</p></div>
+  </div>
+  <div class="alert alert-blue"><div class="alert-icon">💡</div><div>Puedes tener más de una meta. Selecciona todas las que apliquen — construiremos un plan que las atienda en el orden correcto.</div></div>
+  <div class="card">
+    <div class="card-title">¿Para qué quieres ahorrar?</div>
+    <div class="field">
+      <div class="chips">
+        <label><input type="checkbox" name="p2_meta" value="Comprar vivienda (cuota inicial)"> 🏠 Cuota inicial para vivienda</label>
+        <label><input type="checkbox" name="p2_meta" value="Fondo de emergencias (3–6 meses de gastos)"> 🛡️ Fondo de emergencias</label>
+        <label><input type="checkbox" name="p2_meta" value="Educación propia"> 🎓 Mi propia educación</label>
+        <label><input type="checkbox" name="p2_meta" value="Educación de mis hijos"> 👨‍👩‍👧 Educación de mis hijos</label>
+        <label><input type="checkbox" name="p2_meta" value="Retiro o pensión complementaria"> 🌅 Retiro / pensión futura</label>
+        <label><input type="checkbox" name="p2_meta" value="Comprar vehículo"> 🚗 Comprar vehículo</label>
+        <label><input type="checkbox" name="p2_meta" value="Viaje o proyecto personal"> ✈️ Viaje o proyecto personal</label>
+        <label><input type="checkbox" name="p2_meta" value="Capital para negocio"> 🏪 Capital para negocio</label>
+        <label><input type="checkbox" name="p2_meta" value="Simplemente quiero hacer crecer mi dinero"> 📈 Hacer crecer mi dinero</label>
+      </div>
+    </div>
+    <div class="field"><label>¿Cuál es tu meta más prioritaria?</label>
+      <input type="text" id="p2_metaPrincipal" placeholder="Ej. Tener la cuota inicial de un apartamento en 3 años">
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Plazos y montos</div>
+    <div class="field"><label>¿En cuánto tiempo quieres alcanzar tu meta principal? <span class="req">*</span></label>
+      <div class="chips">
+        <label><input type="radio" name="p2_plazo" value="Menos de 1 año"> ⚡ Menos de 1 año</label>
+        <label><input type="radio" name="p2_plazo" value="1 a 3 años"> 📅 1 a 3 años</label>
+        <label><input type="radio" name="p2_plazo" value="3 a 5 años"> 📆 3 a 5 años</label>
+        <label><input type="radio" name="p2_plazo" value="5 a 10 años"> 🔭 5 a 10 años</label>
+        <label><input type="radio" name="p2_plazo" value="Más de 10 años (largo plazo)"> 🌅 Más de 10 años</label>
+      </div>
+    </div>
+    <div class="field"><label>¿Cuánto dinero necesitas para esa meta? (aproximado)</label>
+      <div class="money-wrap"><div class="money-pre">COP $</div><input type="number" id="p2_montoMeta" placeholder="Ej. 30000000"></div>
+      <div class="hint">Si no sabes el monto exacto, pon una estimación. Lo ajustamos en la reunión.</div>
+    </div>
+  </div>
+  <div class="nav-row"><button class="btn-back" onclick="goPanel(1)">← Atrás</button><button class="btn-next" onclick="goPanel(3)">Finanzas →</button></div>
+</div>
+
+<!-- PANEL 3: FINANZAS ACTUALES -->
+<div class="panel" id="panel-3">
+  <div class="panel-header">
+    <div class="panel-icon">💰</div>
+    <div><h2>Tu Situación Financiera Actual</h2><p>Para calcular cuánto puedes ahorrar realmente sin sacrificar tu calidad de vida ni acumular deudas — y ayudarte a lograrlo.</p></div>
+  </div>
+  <div class="alert alert-gold"><div class="alert-icon">⚠️</div><div><strong>Nota importante:</strong> No tiene sentido ahorrar a una tasa del 10% si tienes deudas al 25–35%. En ese caso, la estrategia cambia. Por eso necesito ver el panorama completo.</div></div>
+  <div class="card">
+    <div class="card-title">Ingresos mensuales</div>
+    <div class="grid-2">
+      <div class="field"><label>Ingreso fijo mensual <span class="req">*</span></label>
+        <div class="money-wrap"><div class="money-pre">COP $</div><input type="number" id="p3_ingresoFijo" placeholder="Ej. 3500000"></div></div>
+      <div class="field"><label>Ingresos adicionales o variables</label>
+        <div class="money-wrap"><div class="money-pre">COP $</div><input type="number" id="p3_ingresoVar" placeholder="Ej. 800000"></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Gastos y compromisos mensuales</div>
+    <div class="grid-2">
+      <div class="field"><label>Gastos fijos del hogar (arriendo, servicios, alimentación, transporte)</label>
+        <div class="money-wrap"><div class="money-pre">COP $</div><input type="number" placeholder="Ej. 2000000"></div></div>
+      <div class="field"><label>Cuotas de deudas que pagas hoy</label>
+        <div class="money-wrap"><div class="money-pre">COP $</div><input type="number" placeholder="Ej. 500000"></div>
+        <div class="hint">Créditos, tarjetas, cooperativas, etc.</div>
+      </div>
+    </div>
+    <div class="field"><label>¿Tienes deudas activas actualmente?</label>
+      <div class="chips">
+        <label><input type="radio" name="p3_deudas" value="No, estoy libre de deudas"> ✅ No, libre de deudas</label>
+        <label><input type="radio" name="p3_deudas" value="Sí, pero las manejo bien"> 👍 Sí, pero las manejo bien</label>
+        <label><input type="radio" name="p3_deudas" value="Sí, son una carga considerable"> ⚠️ Sí, son una carga considerable</label>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Capacidad de ahorro</div>
+    <div class="field"><label>¿Cuánto crees que podrías ahorrar mensualmente?</label>
+      <div class="slider-display" id="sliderDisplay2">$300.000 <span>COP / mes</span></div>
+      <input type="range" id="montoSlider2" min="50000" max="5000000" step="50000" value="300000" oninput="updateSlider2(this.value)">
+      <div class="slider-labels"><span>$50.000</span><span>$5.000.000+</span></div>
+    </div>
+    <div class="field"><label>¿Tienes algún ahorro o inversión actualmente?</label>
+      <div class="chips">
+        <label><input type="radio" name="p3_ahorroActual" value="No, parto de cero"> 🆕 Parto de cero</label>
+        <label><input type="radio" name="p3_ahorroActual" value="Sí, menos de $5 millones"> 💰 Menos de $5M</label>
+        <label><input type="radio" name="p3_ahorroActual" value="Sí, entre $5 y $20 millones"> 💰💰 Entre $5M y $20M</label>
+        <label><input type="radio" name="p3_ahorroActual" value="Sí, más de $20 millones"> 💰💰💰 Más de $20M</label>
+      </div>
+    </div>
+    <div class="field"><label>Si ya ahorras, ¿dónde tienes ese dinero hoy?</label>
+      <div class="chips">
+        <label><input type="checkbox" name="p3_dondeAhorra" value="Cuenta de ahorros del banco"> 🏦 Cuenta de ahorros</label>
+        <label><input type="checkbox" name="p3_dondeAhorra" value="Efectivo en casa"> 💵 Efectivo en casa</label>
+        <label><input type="checkbox" name="p3_dondeAhorra" value="CDT"> 📄 CDT</label>
+        <label><input type="checkbox" name="p3_dondeAhorra" value="Fondo de inversión"> 📊 Fondo de inversión</label>
+        <label><input type="checkbox" name="p3_dondeAhorra" value="No ahorro actualmente"> ❌ No ahorro actualmente</label>
+      </div>
+    </div>
+  </div>
+  <div class="nav-row"><button class="btn-back" onclick="goPanel(2)">← Atrás</button><button class="btn-next" onclick="goPanel(4)">Riesgo →</button></div>
+</div>
+
+<!-- PANEL 4: PERFIL DE RIESGO -->
+<div class="panel" id="panel-4">
+  <div class="panel-header">
+    <div class="panel-icon">⚖️</div>
+    <div><h2>Tu Perfil de Riesgo</h2><p>Esto define qué instrumentos son adecuados para ti. No hay respuestas correctas o incorrectas — solo hay opciones que se ajustan a tu tranquilidad y nuestro equipo te ayuda a encontrarlas.</p></div>
+  </div>
+  <div class="alert alert-mint"><div class="alert-icon">🌱</div><div>A mayor riesgo, mayor rentabilidad potencial — pero también mayor posibilidad de variación. A menor riesgo, menor rendimiento pero total seguridad del capital.</div></div>
+  <div class="card">
+    <div class="card-title">¿Cómo reaccionas ante el riesgo?</div>
+    <div class="field"><label>Si invirtieras $1.000.000 y al mes siguiente valiera $850.000, ¿qué harías? <span class="req">*</span></label>
+      <div class="chips">
+        <label><input type="radio" name="p4_reaccion" value="Retiraría todo inmediatamente, no soporto perder"> 😰 Retiraría todo de inmediato</label>
+        <label><input type="radio" name="p4_reaccion" value="Me preocuparía mucho pero esperaría un poco"> 😟 Me preocuparía, esperaría un poco</label>
+        <label><input type="radio" name="p4_reaccion" value="Lo aceptaría como parte del proceso, esperaría"> 😌 Lo aceptaría, seguiría esperando</label>
+        <label><input type="radio" name="p4_reaccion" value="Aprovecharía para invertir más mientras está barato"> 😎 Invertiría más, es una oportunidad</label>
+      </div>
+    </div>
+    <div class="field"><label>¿Qué es más importante para ti en tu ahorro? <span class="req">*</span></label>
+      <div class="chips">
+        <label><input type="radio" name="p4_prioridad" value="Que mi dinero esté 100% seguro aunque gane poco"> 🔒 Seguridad total aunque gane poco</label>
+        <label><input type="radio" name="p4_prioridad" value="Equilibrio entre seguridad y rendimiento"> ⚖️ Equilibrio seguridad / rendimiento</label>
+        <label><input type="radio" name="p4_prioridad" value="Maximizar el rendimiento, acepto algo de riesgo"> 📈 Máximo rendimiento, acepto riesgo</label>
+      </div>
+    </div>
+    <div class="field"><label>¿Qué tan pronto necesitas poder retirar el dinero ahorrado?</label>
+      <div class="chips">
+        <label><input type="radio" name="p4_liquidez" value="En cualquier momento, necesito acceso inmediato"> ⚡ En cualquier momento</label>
+        <label><input type="radio" name="p4_liquidez" value="Podría esperar de 1 a 6 meses"> 📅 1 a 6 meses</label>
+        <label><input type="radio" name="p4_liquidez" value="Podría esperar de 6 meses a 2 años"> 📆 6 meses a 2 años</label>
+        <label><input type="radio" name="p4_liquidez" value="Es para el largo plazo, no lo necesito pronto"> 🔭 Largo plazo, no lo necesito pronto</label>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Nivel de conocimiento financiero</div>
+    <div class="field"><label>¿Qué tan familiarizado/a estás con instrumentos de ahorro e inversión?</label>
+      <div class="scale-track">
+        <label><input type="radio" name="p4_conocimiento" value="1"><span class="box">1</span></label>
+        <label><input type="radio" name="p4_conocimiento" value="2"><span class="box">2</span></label>
+        <label><input type="radio" name="p4_conocimiento" value="3"><span class="box">3</span></label>
+        <label><input type="radio" name="p4_conocimiento" value="4"><span class="box">4</span></label>
+        <label><input type="radio" name="p4_conocimiento" value="5"><span class="box">5</span></label>
+      </div>
+      <div class="scale-labels"><span>Nada, necesito que me expliquen todo</span><span>Manejo bien el tema</span></div>
+    </div>
+  </div>
+  <div class="nav-row"><button class="btn-back" onclick="goPanel(3)">← Atrás</button><button class="btn-next" onclick="goPanel(5)">Instrumentos →</button></div>
+</div>
+
+<!-- PANEL 5: INSTRUMENTOS -->
+<div class="panel" id="panel-5">
+  <div class="panel-header">
+    <div class="panel-icon">🛠️</div>
+    <div><h2>Herramientas de Ahorro</h2><p>¿Cuánto conoces de los instrumentos disponibles en Colombia? Esto nos ayuda a saber desde dónde empezar la explicación en la reunión.</p></div>
+  </div>
+  <div class="card">
+    <div class="card-title">¿Cuáles de estos instrumentos conoces o has usado?</div>
+    <div class="instrument-grid">
+      <label class="instr-card"><input type="checkbox" name="p5_instrumentos" value="CDT"><div class="instr-inner"><div class="instr-icon">📄</div><div class="instr-name">CDT</div><div class="instr-desc">Certificado de Depósito a Término. Tasa fija, plazo definido.</div><div class="instr-tag tag-low">Riesgo bajo</div></div></label>
+      <label class="instr-card"><input type="checkbox" name="p5_instrumentos" value="Cuenta de ahorro programado"><div class="instr-inner"><div class="instr-icon">🏦</div><div class="instr-name">Ahorro Programado</div><div class="instr-desc">Depósito mensual fijo con meta y fecha.</div><div class="instr-tag tag-low">Riesgo bajo</div></div></label>
+      <label class="instr-card"><input type="checkbox" name="p5_instrumentos" value="AFC (Ahorro para el Fomento de la Construcción)"><div class="instr-inner"><div class="instr-icon">🏠</div><div class="instr-name">AFC</div><div class="instr-desc">Ahorro para vivienda con beneficio tributario.</div><div class="instr-tag tag-low">Riesgo bajo</div></div></label>
+      <label class="instr-card"><input type="checkbox" name="p5_instrumentos" value="Fondo de inversión colectiva"><div class="instr-inner"><div class="instr-icon">📊</div><div class="instr-name">Fondo de Inversión</div><div class="instr-desc">Tu dinero invertido en un portafolio diversificado.</div><div class="instr-tag tag-med">Riesgo medio</div></div></label>
+      <label class="instr-card"><input type="checkbox" name="p5_instrumentos" value="Seguro de vida con ahorro"><div class="instr-inner"><div class="instr-icon">🛡️</div><div class="instr-name">Seguro con Ahorro</div><div class="instr-desc">Protección + acumulación de capital a largo plazo.</div><div class="instr-tag tag-low">Riesgo bajo</div></div></label>
+      <label class="instr-card"><input type="checkbox" name="p5_instrumentos" value="Cesantías voluntarias (AFP)"><div class="instr-inner"><div class="instr-icon">📋</div><div class="instr-name">Cesantías Voluntarias</div><div class="instr-desc">Aportes adicionales al fondo de cesantías con beneficio tributario.</div><div class="instr-tag tag-low">Riesgo bajo</div></div></label>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">¿Tienes algún producto de ahorro activo hoy?</div>
+    <div class="field"><label>¿Estás usando alguno de estos instrumentos actualmente?</label>
+      <div class="chips">
+        <label><input type="radio" name="p5_productoActivo" value="No, ninguno"> ❌ No, ninguno</label>
+        <label><input type="radio" name="p5_productoActivo" value="Sí, uno"> ✅ Sí, uno</label>
+        <label><input type="radio" name="p5_productoActivo" value="Sí, varios"> ✅✅ Sí, varios</label>
+      </div>
+    </div>
+    <div class="field"><label>¿Hay algún instrumento que te llame la atención y quieras explorar?</label>
+      <input type="text" id="p5_interes" placeholder="Ej. Me interesa saber más sobre los fondos de inversión o la AFC...">
+    </div>
+  </div>
+  <div class="nav-row"><button class="btn-back" onclick="goPanel(4)">← Atrás</button><button class="btn-next" onclick="goPanel(6)">Contexto →</button></div>
+</div>
+
+<!-- PANEL 6: CONTEXTO -->
+<div class="panel" id="panel-6">
+  <div class="panel-header">
+    <div class="panel-icon">🌟</div>
+    <div><h2>Contexto y Expectativas</h2><p>Los últimos detalles que nos ayudan a personalizar al máximo tu plan.</p></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Tu relación con el ahorro</div>
+    <div class="field"><label>¿Por qué no has empezado a ahorrar antes (o no has logrado mantenerlo)?</label>
+      <div class="chips">
+        <label><input type="checkbox" name="p6_barrera" value="No me alcanza el dinero después de los gastos"> 💸 No me alcanza después de los gastos</label>
+        <label><input type="checkbox" name="p6_barrera" value="No sé en qué instrumento ahorrar"> ❓ No sé en qué instrumento ahorrar</label>
+        <label><input type="checkbox" name="p6_barrera" value="Empiezo pero no me mantengo"> 🔄 Empiezo pero no me mantengo</label>
+        <label><input type="checkbox" name="p6_barrera" value="Tenía deudas que no lo permitían"> 💳 Tenía deudas que no lo permitían</label>
+        <label><input type="checkbox" name="p6_barrera" value="Nunca lo había priorizado"> 😅 Nunca lo había priorizado</label>
+        <label><input type="checkbox" name="p6_barrera" value="Ya ahorro, quiero hacerlo mejor"> ✅ Ya ahorro, quiero hacerlo mejor</label>
+      </div>
+    </div>
+    <div class="field"><label>¿Qué tan disciplinado/a eres con el dinero en general?</label>
+      <div class="scale-track">
+        <label><input type="radio" name="p6_disciplina" value="1"><span class="box">1</span></label>
+        <label><input type="radio" name="p6_disciplina" value="2"><span class="box">2</span></label>
+        <label><input type="radio" name="p6_disciplina" value="3"><span class="box">3</span></label>
+        <label><input type="radio" name="p6_disciplina" value="4"><span class="box">4</span></label>
+        <label><input type="radio" name="p6_disciplina" value="5"><span class="box">5</span></label>
+      </div>
+      <div class="scale-labels"><span>Poco disciplinado/a</span><span>Muy disciplinado/a</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Lo que esperas de la asesoría</div>
+    <div class="field"><label>¿Qué resultado esperas de nuestra reunión? <span class="req">*</span></label>
+      <div class="chips">
+        <label><input type="checkbox" name="p6_expectativa" value="Un plan de ahorro claro y personalizado"> 🗺️ Un plan claro y personalizado</label>
+        <label><input type="checkbox" name="p6_expectativa" value="Saber cuánto necesito ahorrar para mi meta"> 🧮 Saber cuánto necesito para mi meta</label>
+        <label><input type="checkbox" name="p6_expectativa" value="Entender los instrumentos disponibles"> 📚 Entender los instrumentos disponibles</label>
+        <label><input type="checkbox" name="p6_expectativa" value="Optimizar lo que ya tengo"> ⚙️ Optimizar lo que ya tengo</label>
+        <label><input type="checkbox" name="p6_expectativa" value="Ahorrar y también proteger mi familia"> 🛡️ Ahorrar y proteger a mi familia</label>
+        <label><input type="checkbox" name="p6_expectativa" value="Entender los beneficios tributarios del ahorro"> 📋 Beneficios tributarios del ahorro</label>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Cuéntame lo que no cabe en las preguntas</div>
+    <div class="field">
+      <label>¿Hay algo más que debamos saber antes de nuestra reunión?</label>
+      <textarea id="p6_comentarios" placeholder="Tu situación particular, una meta muy específica, algo que te preocupa del ahorro, preguntas que ya tienes para nuestro equipo..."></textarea>
+    </div>
+  </div>
+
+  <div class="error-msg" id="errorMsg2">⚠️ Hubo un problema al enviar. Por favor intenta de nuevo.</div>
+
+  <div class="nav-row">
+    <button class="btn-back" onclick="goPanel(5)">← Atrás</button>
+    <button class="btn-finish" id="btnFinalizar" onclick="finalizar()">🌱 Enviar mi diagnóstico</button>
+  </div>
+</div>
+
+<!-- SUCCESS -->
+<div class="success-screen" id="successScreen">
+  <div class="big-icon">🌱</div>
+  <h2>Todo listo.<br>Tu plan está en camino.</h2>
+  <p>Con esta información podemos llegar a la reunión con una propuesta personalizada de ahorro — no genérica, sino diseñada para tu vida, tus metas y tu ritmo.</p>
+  <div class="next-steps">
+    <h3>Lo que analizaré antes de verte</h3>
+    <div class="step-item"><div class="step-num">1</div><div>Cuánto puedes ahorrar realmente sin comprometer tu bienestar ni aumentar deudas</div></div>
+    <div class="step-item"><div class="step-num">2</div><div>Qué instrumento o combinación de instrumentos se ajusta mejor a tu meta y plazo</div></div>
+    <div class="step-item"><div class="step-num">3</div><div>Si puedes aprovechar beneficios tributarios (AFC, cesantías voluntarias) según tu perfil</div></div>
+    <div class="step-item"><div class="step-num">4</div><div>Una simulación de cuánto tendrás acumulado en el plazo que definiste</div></div>
+    <div class="step-item"><div class="step-num">5</div><div>Estrategia para mantener el hábito de ahorro de forma sostenible</div></div>
+  </div>
+  <button class="btn-reset" onclick="location.reload()">Nuevo formulario</button>
+</div>
+
+</div>
+
+<script>
+let cur = 1;
+const total = 6;
+
+function goPanel(n) {
+  document.getElementById('panel-' + cur).classList.remove('active');
+  document.getElementById('tab-' + cur).classList.remove('active');
+  cur = n;
+  document.getElementById('panel-' + n).classList.add('active');
+  document.getElementById('tab-' + n).classList.add('active');
+  const pct = Math.round(((n - 1) / total) * 100);
+  document.getElementById('miniFill').style.width = pct + '%';
+  document.getElementById('pctLabel').textContent = pct + '%';
+  document.getElementById('tabsNav').scrollTo({ left: (n - 1) * 90, behavior: 'smooth' });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateSlider2(val) {
+  const num = parseInt(val);
+  const formatted = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(num);
+  document.getElementById('sliderDisplay2').innerHTML = formatted + ' <span>COP / mes</span>';
+  const max = 5000000, min = 50000;
+  const pct = ((num - min) / (max - min)) * 100;
+  document.getElementById('montoSlider2').style.background = `linear-gradient(90deg, #1a56db ${pct}%, #dde4f0 ${pct}%)`;
+}
+updateSlider2(300000);
+
+function getChecked(name) {
+  return [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(i => i.value).join(', ') || 'No indicado';
+}
+
+async function finalizar() {
+  const btn = document.getElementById('btnFinalizar');
+  const errorMsg = document.getElementById('errorMsg2');
+  errorMsg.style.display = 'none';
+
+  const nombre = document.getElementById('p1_nombre').value;
+  const telefono = document.getElementById('p1_telefono').value;
+  if (!nombre || !telefono) {
+    errorMsg.textContent = '⚠️ Por favor regresa al paso 1 y completa tu nombre y teléfono.';
+    errorMsg.style.display = 'block';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Enviando... ⏳';
+
+  const data = {
+    _subject: '📋 SafeFin · Nueva Reunión de Ahorro — ' + nombre,
+    Formulario: 'REUNIÓN - SafeFin · Ahorro e Inversión',
+    '01_Nombre': nombre,
+    '02_Telefono': telefono,
+    '03_Ciudad': document.getElementById('p1_ciudad').value || '—',
+    '04_Edad': document.getElementById('p1_edad').value || '—',
+    '05_Estado_Civil': getChecked('p1_civil'),
+    '06_Dependientes': getChecked('p1_dep'),
+    '07_Tipo_Empleo': getChecked('p1_empleo'),
+    '08_Estabilidad_Ingreso': getChecked('p1_estIngreso'),
+    '09_Metas_De_Ahorro': getChecked('p2_meta'),
+    '10_Meta_Principal': document.getElementById('p2_metaPrincipal').value || '—',
+    '11_Plazo_Meta': getChecked('p2_plazo'),
+    '12_Monto_Meta': document.getElementById('p2_montoMeta').value ? '$' + parseInt(document.getElementById('p2_montoMeta').value).toLocaleString('es-CO') : '—',
+    '13_Ingreso_Fijo': document.getElementById('p3_ingresoFijo').value ? '$' + parseInt(document.getElementById('p3_ingresoFijo').value).toLocaleString('es-CO') : '—',
+    '14_Ingreso_Variable': document.getElementById('p3_ingresoVar').value ? '$' + parseInt(document.getElementById('p3_ingresoVar').value).toLocaleString('es-CO') : '—',
+    '15_Situacion_Deudas': getChecked('p3_deudas'),
+    '16_Capacidad_Ahorro_Mensual': document.getElementById('sliderDisplay2').innerText.replace(' COP / mes','').trim(),
+    '17_Ahorro_Actual': getChecked('p3_ahorroActual'),
+    '18_Donde_Ahorra_Hoy': getChecked('p3_dondeAhorra'),
+    '19_Reaccion_Ante_Perdida': getChecked('p4_reaccion'),
+    '20_Prioridad_Seguridad_Rendimiento': getChecked('p4_prioridad'),
+    '21_Necesidad_Liquidez': getChecked('p4_liquidez'),
+    '22_Conocimiento_Financiero': getChecked('p4_conocimiento'),
+    '23_Instrumentos_Conocidos': getChecked('p5_instrumentos'),
+    '24_Producto_Activo_Hoy': getChecked('p5_productoActivo'),
+    '25_Instrumento_De_Interes': document.getElementById('p5_interes').value || '—',
+    '26_Barreras_Para_Ahorrar': getChecked('p6_barrera'),
+    '27_Disciplina_Financiera': getChecked('p6_disciplina'),
+    '28_Expectativas_Asesoria': getChecked('p6_expectativa'),
+    '29_Comentarios_Adicionales': document.getElementById('p6_comentarios').value || '—',
+  };
+
+  try {
+    const res = await fetch('https://formspree.io/f/xaqpoero', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    if (res.ok) {
+      document.getElementById('tabsNav').style.display = 'none';
+      document.querySelector('.content').innerHTML = '';
+      const s = document.createElement('div');
+      s.className = 'success-screen show';
+      s.innerHTML = document.getElementById('successScreen').innerHTML;
+      document.querySelector('.content').appendChild(s);
+      document.getElementById('miniFill').style.width = '100%';
+      document.getElementById('pctLabel').textContent = '100%';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else { throw new Error(); }
+  } catch {
+    errorMsg.textContent = '⚠️ Hubo un problema al enviar. Por favor intenta de nuevo.';
+    errorMsg.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = '🌱 Enviar mi diagnóstico';
+  }
+}
+</script>
+</body>
+</html>

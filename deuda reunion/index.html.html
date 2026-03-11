@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SafeFin · Diagnóstico de Deudas</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f0ede8; --white: #fff; --ink: #1c1917; --ink-mid: #44403c; --ink-soft: #78716c;
+  --teal: #0f5c52; --teal-mid: #1a7a6e; --teal-light: #e6f4f1;
+  --amber: #b45309; --amber-light: #fef3c7;
+  --red: #b83232; --red-light: #fff5f5; --red-mid: #dc2626;
+  --border: #e2ddd8; --orange: #c2540a;
+}
+body { background: var(--bg); font-family: 'Plus Jakarta Sans', sans-serif; color: var(--ink); min-height: 100vh; }
+.sticky-header { position: sticky; top: 0; z-index: 100; background: var(--teal); padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 12px rgba(15,92,82,0.3); }
+.sticky-header .logo { font-family: 'Fraunces', serif; font-size: 16px; color: white; font-style: italic; }
+.sticky-progress { display: flex; align-items: center; gap: 10px; }
+.pct-label { font-size: 12px; color: rgba(255,255,255,0.7); font-weight: 500; }
+.mini-bar { width: 120px; height: 4px; background: rgba(255,255,255,0.2); border-radius: 2px; overflow: hidden; }
+.mini-fill { height: 100%; background: #7de8d8; border-radius: 2px; transition: width 0.4s ease; width: 0%; }
+.hero { background: var(--teal); padding: 50px 24px 68px; text-align: center; position: relative; overflow: hidden; }
+.hero::before { content: ''; position: absolute; bottom: -2px; left: 0; right: 0; height: 40px; background: var(--bg); clip-path: ellipse(55% 100% at 50% 100%); }
+.hero-tag { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #7de8d8; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; padding: 6px 16px; border-radius: 20px; margin-bottom: 20px; }
+.hero h1 { font-family: 'Fraunces', serif; font-size: clamp(26px, 5vw, 42px); color: white; font-weight: 700; line-height: 1.2; margin-bottom: 14px; }
+.hero h1 em { font-style: italic; color: #7de8d8; }
+.hero p { color: rgba(255,255,255,0.7); font-size: 15px; font-weight: 300; max-width: 500px; margin: 0 auto; line-height: 1.7; }
+.tabs-nav { display: flex; overflow-x: auto; gap: 0; background: var(--white); border-bottom: 2px solid var(--border); padding: 0 16px; scrollbar-width: none; position: sticky; top: 52px; z-index: 90; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+.tabs-nav::-webkit-scrollbar { display: none; }
+.tab-btn { padding: 16px 18px; font-size: 12px; font-weight: 600; color: var(--ink-soft); background: none; border: none; border-bottom: 2px solid transparent; margin-bottom: -2px; cursor: pointer; white-space: nowrap; transition: all 0.2s; font-family: 'Plus Jakarta Sans', sans-serif; display: flex; align-items: center; gap: 7px; }
+.tab-btn:hover { color: var(--teal); }
+.tab-btn.active { color: var(--teal); border-bottom-color: var(--teal); }
+.tab-num { width: 20px; height: 20px; background: var(--teal-light); color: var(--teal); border-radius: 50%; font-size: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.tab-btn.active .tab-num { background: var(--teal); color: white; }
+.content { max-width: 760px; margin: 0 auto; padding: 32px 20px 80px; }
+.panel { display: none; }
+.panel.active { display: block; animation: slideIn 0.35s ease; }
+@keyframes slideIn { from { opacity:0; transform:translateX(10px); } to { opacity:1; transform:translateX(0); } }
+.panel-header { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 24px; padding: 20px 24px; background: var(--white); border-radius: 14px; border: 1px solid var(--border); }
+.panel-icon { width: 52px; height: 52px; border-radius: 14px; background: var(--teal); display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
+.panel-header h2 { font-family: 'Fraunces', serif; font-size: 22px; color: var(--teal); margin-bottom: 4px; }
+.panel-header p { font-size: 13px; color: var(--ink-soft); line-height: 1.6; font-weight: 300; }
+.card { background: var(--white); border-radius: 12px; border: 1px solid var(--border); padding: 22px 24px; margin-bottom: 16px; }
+.card-title { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--teal); margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+.card-title::after { content: ''; flex: 1; height: 1px; background: var(--teal-light); }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.field { margin-bottom: 16px; }
+.field:last-child { margin-bottom: 0; }
+.field label { display: block; font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-mid); margin-bottom: 7px; }
+.field label .req { color: var(--red); }
+.field input, .field select, .field textarea { width: 100%; padding: 12px 16px; border: 1.5px solid var(--border); border-radius: 8px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14px; color: var(--ink); background: var(--white); outline: none; transition: all 0.2s; appearance: none; }
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--teal-mid); box-shadow: 0 0 0 3px rgba(15,92,82,0.08); }
+.field input::placeholder { color: #b8b0a8; }
+.field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%230f5c52' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; cursor: pointer; }
+.field textarea { resize: vertical; min-height: 90px; line-height: 1.6; }
+.field .hint { font-size: 11px; color: var(--ink-soft); margin-top: 5px; line-height: 1.5; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.chips label { padding: 8px 14px; border: 1.5px solid var(--border); border-radius: 7px; font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-mid); cursor: pointer; background: var(--white); transition: all 0.18s; user-select: none; }
+.chips input { display: none; }
+.chips label:has(input:checked) { background: var(--teal-light); border-color: var(--teal-mid); color: var(--teal); font-weight: 600; }
+.chips label:hover { border-color: var(--teal-mid); }
+.money-wrap { display: flex; border: 1.5px solid var(--border); border-radius: 8px; overflow: hidden; transition: all 0.2s; }
+.money-wrap:focus-within { border-color: var(--teal-mid); box-shadow: 0 0 0 3px rgba(15,92,82,0.08); }
+.money-pre { background: var(--teal-light); color: var(--teal); padding: 12px 14px; font-size: 12px; font-weight: 700; white-space: nowrap; border-right: 1.5px solid var(--border); letter-spacing: 0.5px; }
+.money-wrap input { border: none !important; box-shadow: none !important; border-radius: 0 !important; flex: 1; }
+.alert { padding: 14px 18px; border-radius: 10px; font-size: 13px; line-height: 1.6; margin-bottom: 16px; display: flex; gap: 10px; align-items: flex-start; }
+.alert-red { background: var(--red-light); border: 1px solid rgba(184,50,50,0.2); color: #7a1a1a; }
+.alert-amber { background: var(--amber-light); border: 1px solid rgba(180,83,9,0.2); color: #7c4508; }
+.alert-teal { background: var(--teal-light); border: 1px solid rgba(15,92,82,0.2); color: var(--teal); }
+.alert-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+.debt-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
+.debt-table th { background: var(--teal-light); color: var(--teal); font-weight: 700; padding: 10px 12px; text-align: left; font-size: 11px; letter-spacing: 0.5px; }
+.debt-table td { padding: 8px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.debt-table td input, .debt-table td select { border: 1px solid var(--border); border-radius: 5px; padding: 7px 8px; font-size: 12px; width: 100%; font-family: 'Plus Jakarta Sans', sans-serif; outline: none; background: #fafaf8; }
+.debt-table td input:focus, .debt-table td select:focus { border-color: var(--teal-mid); }
+.add-row-btn { background: var(--teal-light); color: var(--teal); border: 1.5px dashed var(--teal-mid); border-radius: 7px; padding: 9px 16px; font-size: 13px; font-weight: 600; cursor: pointer; margin-top: 10px; font-family: 'Plus Jakarta Sans', sans-serif; transition: all 0.2s; }
+.add-row-btn:hover { background: var(--teal); color: white; border-style: solid; }
+.del-row { background: none; border: none; color: var(--red-mid); cursor: pointer; font-size: 15px; padding: 2px 6px; border-radius: 4px; }
+.del-row:hover { background: var(--red-light); }
+.scale-track { display: flex; gap: 6px; }
+.scale-track label { flex: 1; text-align: center; cursor: pointer; letter-spacing: 0; text-transform: none; font-weight: 400; }
+.scale-track input { display: none; }
+.scale-track .box { display: block; padding: 10px 4px; border: 1.5px solid var(--border); border-radius: 7px; font-size: 13px; font-weight: 600; color: var(--ink-soft); transition: all 0.18s; margin-bottom: 5px; background: var(--white); }
+.scale-track label:has(input:checked) .box { background: var(--teal); border-color: var(--teal); color: white; }
+.scale-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--ink-soft); margin-top: 4px; }
+.nav-row { display: flex; justify-content: space-between; align-items: center; margin-top: 28px; gap: 12px; }
+.btn-back { padding: 12px 24px; background: transparent; border: 1.5px solid var(--border); border-radius: 8px; color: var(--ink-soft); font-size: 14px; font-weight: 500; cursor: pointer; font-family: 'Plus Jakarta Sans', sans-serif; transition: all 0.2s; }
+.btn-back:hover { border-color: var(--teal); color: var(--teal); }
+.btn-next { flex: 1; max-width: 220px; padding: 14px 24px; background: var(--teal); color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'Plus Jakarta Sans', sans-serif; transition: all 0.2s; }
+.btn-next:hover { background: var(--teal-mid); transform: translateY(-1px); box-shadow: 0 4px 14px rgba(15,92,82,0.3); }
+.btn-finish { flex: 1; max-width: 260px; padding: 14px 24px; background: linear-gradient(135deg, var(--orange), #e07020); color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: 'Plus Jakarta Sans', sans-serif; transition: all 0.2s; }
+.btn-finish:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(194,84,10,0.35); }
+.btn-finish:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+.success-screen { display: none; max-width: 580px; margin: 40px auto; text-align: center; padding: 20px; }
+.success-screen.show { display: block; animation: slideIn 0.5s ease; }
+.big-check { width: 80px; height: 80px; background: var(--teal); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 34px; margin: 0 auto 24px; box-shadow: 0 8px 28px rgba(15,92,82,0.3); }
+.success-screen h2 { font-family: 'Fraunces', serif; font-size: 30px; color: var(--teal); margin-bottom: 12px; }
+.success-screen p { color: var(--ink-soft); font-size: 14px; line-height: 1.7; margin-bottom: 24px; }
+.next-steps { background: var(--white); border-radius: 12px; padding: 22px 24px; text-align: left; border: 1px solid var(--border); margin-bottom: 24px; }
+.next-steps h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--teal); font-weight: 700; margin-bottom: 16px; }
+.step-item { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; line-height: 1.5; color: var(--ink-mid); }
+.step-item:last-child { border: none; }
+.step-num { width: 24px; height: 24px; background: var(--teal); color: white; border-radius: 50%; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.btn-reset { background: var(--teal); color: white; border: none; padding: 14px 36px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'Plus Jakarta Sans', sans-serif; transition: all 0.2s; }
+.btn-reset:hover { background: var(--teal-mid); }
+.error-msg { background: var(--red-light); border: 1px solid rgba(184,50,50,0.3); color: var(--red); padding: 12px 16px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; display: none; }
+@media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } .panel-header { flex-direction: column; } .tab-btn .tab-label { display: none; } }
+</style>
+</head>
+<body>
+
+<div class="sticky-header">
+  <div class="logo">SafeFin</div>
+  <div class="sticky-progress">
+    <div class="mini-bar"><div class="mini-fill" id="miniFill"></div></div>
+    <div class="pct-label" id="pctLabel">0%</div>
+  </div>
+</div>
+
+<div class="hero">
+  <div class="hero-tag">📋 SafeFin · Diagnóstico completo</div>
+  <h1>Antes de nuestra reunión,<br><em>cuéntame todo.</em></h1>
+  <p>Esta información me permite llegar a la sesión con soluciones concretas, no con más preguntas. Sé honesto/a — en nuestro equipo no hay juicios.</p>
+</div>
+
+<div class="tabs-nav" id="tabsNav">
+  <button class="tab-btn active" onclick="goPanel(1)" id="tab-1"><div class="tab-num">1</div><span class="tab-label">Situación</span></button>
+  <button class="tab-btn" onclick="goPanel(2)" id="tab-2"><div class="tab-num">2</div><span class="tab-label">Deudas</span></button>
+  <button class="tab-btn" onclick="goPanel(3)" id="tab-3"><div class="tab-num">3</div><span class="tab-label">Ingresos</span></button>
+  <button class="tab-btn" onclick="goPanel(4)" id="tab-4"><div class="tab-num">4</div><span class="tab-label">Gastos</span></button>
+  <button class="tab-btn" onclick="goPanel(5)" id="tab-5"><div class="tab-num">5</div><span class="tab-label">Historial</span></button>
+  <button class="tab-btn" onclick="goPanel(6)" id="tab-6"><div class="tab-num">6</div><span class="tab-label">Contexto</span></button>
+</div>
+
+<div class="content">
+
+<!-- PANEL 1 -->
+<div class="panel active" id="panel-1">
+  <div class="panel-header">
+    <div class="panel-icon">🆘</div>
+    <div><h2>Tu Situación Actual</h2><p>Necesitamos entender exactamente dónde estás parado/a hoy para saber por dónde atacar el problema.</p></div>
+  </div>
+  <div class="alert alert-red"><div class="alert-icon">❤️</div><div>Responde con total honestidad. Mientras más claro seas, mejores opciones podremos ofrecerte. Esta información no sale del equipo de SafeFin.</div></div>
+  <div class="card">
+    <div class="card-title">Datos básicos</div>
+    <div class="grid-2">
+      <div class="field"><label>Nombre completo <span class="req">*</span></label><input type="text" id="p1_nombre" placeholder="Nombres y apellidos"></div>
+      <div class="field"><label>Edad</label><input type="number" id="p1_edad" placeholder="Ej. 35" min="18" max="80"></div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label>Ciudad</label><input type="text" id="p1_ciudad" placeholder="Ej. Medellín"></div>
+      <div class="field"><label>WhatsApp / Teléfono <span class="req">*</span></label><input type="tel" id="p1_telefono" placeholder="3XX XXX XXXX"></div>
+    </div>
+    <div class="field"><label>Personas que dependen económicamente de ti</label>
+      <div class="chips">
+        <label><input type="radio" name="p1_dependientes" value="Ninguna"> Ninguna</label>
+        <label><input type="radio" name="p1_dependientes" value="1"> 1</label>
+        <label><input type="radio" name="p1_dependientes" value="2"> 2</label>
+        <label><input type="radio" name="p1_dependientes" value="3 o más"> 3 o más</label>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">El problema principal</div>
+    <div class="field"><label>¿Cuál es la situación que más te preocupa hoy? <span class="req">*</span></label>
+      <div class="chips">
+        <label><input type="radio" name="p1_problema" value="No me alcanza para pagar todas las cuotas"> 😰 No me alcanza para pagar todas las cuotas</label>
+        <label><input type="radio" name="p1_problema" value="Estoy reportado en centrales de riesgo"> 🔴 Estoy reportado en centrales de riesgo</label>
+        <label><input type="radio" name="p1_problema" value="Debo al gota a gota y no puedo salir"> ⚠️ Debo al gota a gota y no puedo salir</label>
+        <label><input type="radio" name="p1_problema" value="Me están demandando o amenazan con embargo"> 🏛️ Me están demandando o amenazan con embargo</label>
+        <label><input type="radio" name="p1_problema" value="Tengo tantas deudas que ya perdí la cuenta"> 😓 Tengo tantas deudas que ya perdí la cuenta</label>
+        <label><input type="radio" name="p1_problema" value="Las llamadas de cobro no paran"> 📞 Las llamadas de cobro no paran</label>
+        <label><input type="radio" name="p1_problema" value="Quiero reorganizarme antes de que empeore"> 🔄 Quiero reorganizarme antes de que empeore</label>
+      </div>
+    </div>
+    <div class="field"><label>¿Hace cuánto tiempo está tu situación así?</label>
+      <div class="chips">
+        <label><input type="radio" name="p1_tiempo" value="Menos de 1 mes"> Menos de 1 mes</label>
+        <label><input type="radio" name="p1_tiempo" value="1 a 3 meses"> 1 a 3 meses</label>
+        <label><input type="radio" name="p1_tiempo" value="3 a 6 meses"> 3 a 6 meses</label>
+        <label><input type="radio" name="p1_tiempo" value="Más de 6 meses"> Más de 6 meses</label>
+        <label><input type="radio" name="p1_tiempo" value="Más de 1 año"> Más de 1 año</label>
+      </div>
+    </div>
+    <div class="field"><label>¿Qué originó el problema?</label>
+      <div class="chips">
+        <label><input type="checkbox" name="p1_origen" value="Pérdida de empleo"> 💼 Pérdida de empleo</label>
+        <label><input type="checkbox" name="p1_origen" value="Reducción de ingresos"> 📉 Reducción de ingresos</label>
+        <label><input type="checkbox" name="p1_origen" value="Emergencia médica"> 🏥 Emergencia médica</label>
+        <label><input type="checkbox" name="p1_origen" value="Negocio que no funcionó"> 📦 Negocio que no funcionó</label>
+        <label><input type="checkbox" name="p1_origen" value="Separación o divorcio"> 💔 Separación / divorcio</label>
+        <label><input type="checkbox" name="p1_origen" value="Mal manejo del dinero"> 😓 Mal manejo del dinero</label>
+        <label><input type="checkbox" name="p1_origen" value="El gota a gota se salió de control"> ⚠️ El gota a gota se salió de control</label>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">¿Qué has intentado hasta ahora?</div>
+    <div class="field">
+      <div class="chips">
+        <label><input type="checkbox" name="p1_intentos" value="Me han negado créditos"> ❌ Me han negado créditos</label>
+        <label><input type="checkbox" name="p1_intentos" value="Pedí plazos a los bancos"> 🗓️ Pedí plazos a los bancos</label>
+        <label><input type="checkbox" name="p1_intentos" value="Pedí prestado más para pagar"> ♻️ Pedí más para pagar</label>
+        <label><input type="checkbox" name="p1_intentos" value="Vendí cosas para pagar"> 🏷️ Vendí cosas para pagar</label>
+        <label><input type="checkbox" name="p1_intentos" value="Dejé de pagar algunas deudas"> ⛔ Dejé de pagar algunas deudas</label>
+        <label><input type="checkbox" name="p1_intentos" value="Primera vez que busco ayuda"> 🆕 Primera vez que busco ayuda</label>
+      </div>
+    </div>
+  </div>
+  <div class="nav-row"><div></div><button class="btn-next" onclick="goPanel(2)">Deudas →</button></div>
+</div>
+
+<!-- PANEL 2 -->
+<div class="panel" id="panel-2">
+  <div class="panel-header">
+    <div class="panel-icon">📋</div>
+    <div><h2>Mapa Completo de tus Deudas</h2><p>Necesitamos saber exactamente a quiénes les debes, cuánto, y en qué estado está cada deuda.</p></div>
+  </div>
+  <div class="alert alert-amber"><div class="alert-icon">💡</div><div>Si tienes estados de cuenta o extractos a la mano, úsalos para ser preciso. Entre más exacto seas, mejor será nuestro análisis.</div></div>
+  <div class="card">
+    <div class="card-title">Detalla cada deuda que tienes</div>
+    <div style="overflow-x:auto">
+      <table class="debt-table" id="debtTable">
+        <thead><tr><th>¿Con quién?</th><th>Tipo</th><th>Saldo total</th><th>Cuota/mes</th><th>¿Al día?</th><th>Meses atraso</th><th></th></tr></thead>
+        <tbody id="debtBody">
+          <tr>
+            <td><input type="text" placeholder="Ej. Bancolombia, gota a gota..."></td>
+            <td><select><option value="">Tipo...</option><option>Crédito de consumo</option><option>Microcrédito</option><option>Tarjeta de crédito</option><option>Libranza</option><option>Hipotecario</option><option>Vehículo</option><option>Cooperativa</option><option>Gota a gota / informal</option><option>Deuda con familiar</option></select></td>
+            <td><input type="number" placeholder="$"></td>
+            <td><input type="number" placeholder="$"></td>
+            <td><select><option>Al día</option><option>En mora</option><option>Ya no pago</option></select></td>
+            <td><input type="number" placeholder="0" min="0"></td>
+            <td><button class="del-row" onclick="delRow(this)">✕</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <button class="add-row-btn" onclick="addRow()">+ Agregar otra deuda</button>
+  </div>
+  <div class="card">
+    <div class="card-title">Tarjetas de crédito</div>
+    <div class="grid-2">
+      <div class="field"><label>¿Cuántas tarjetas activas tienes?</label>
+        <div class="chips">
+          <label><input type="radio" name="p2_numTC" value="Ninguna"> Ninguna</label>
+          <label><input type="radio" name="p2_numTC" value="1"> 1</label>
+          <label><input type="radio" name="p2_numTC" value="2"> 2</label>
+          <label><input type="radio" name="p2_numTC" value="3 o más"> 3+</label>
+        </div>
+      </div>
+      <div class="field"><label>¿Cómo vas con las tarjetas?</label>
+        <div class="chips">
+          <label><input type="radio" name="p2_estadoTC" value="Las pago completo"> ✅ Las pago completo</label>
+          <label><input type="radio" name="p2_estadoTC" value="Solo el mínimo"> ⚠️ Solo el mínimo</label>
+          <label><input type="radio" name="p2_estadoTC" value="En mora con ellas"> 🔴 En mora</label>
+          <label><input type="radio" name="p2_estadoTC" value="N/A"> N/A</label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Deudas informales</div>
+    <div class="alert alert-red" style="margin-bottom:16px"><div class="alert-icon">⚠️</div><div>El gota a gota cobra tasas ilegales que pueden superar el 300% anual. Necesitamos saberlo para priorizarlo en tu plan de salida.</div></div>
+    <div class="field"><label>¿Tienes deudas con prestamistas informales o gota a gota?</label>
+      <div class="chips">
+        <label><input type="radio" name="p2_gotaGota" value="No"> ✅ No</label>
+        <label><input type="radio" name="p2_gotaGota" value="Sí, una"> Sí, una</label>
+        <label><input type="radio" name="p2_gotaGota" value="Sí, varias"> Sí, varias</label>
+        <label><input type="radio" name="p2_gotaGota" value="Prefiero no decirlo aún"> 🔒 Prefiero no decirlo aún</label>
+      </div>
+    </div>
+    <div class="field"><label>¿Te han amenazado o presionado para pagar?</label>
+      <div class="chips">
+        <label><input type="radio" name="p2_amenazas" value="No"> No</label>
+        <label><input type="radio" name="p2_amenazas" value="Llamadas frecuentes"> 📞 Llamadas frecuentes</label>
+        <label><input type="radio" name="p2_amenazas" value="Sí, me han amenazado"> ⚠️ Sí, me han amenazado</label>
+        <label><input type="radio" name="p2_amenazas" value="N/A"> N/A</label>
+      </div>
+      <div class="hint">Esta información es confidencial y nos ayuda a orientarte sobre tus derechos.</div>
+    </div>
+  </div>
+  <div class="nav-row"><button class="btn-back" onclick="goPanel(1)">← Atrás</button><button class="btn-next" onclick="goPanel(3)">Ingresos →</button></div>
+</div>
+
+<!-- PANEL 3 -->
+<div class="panel" id="panel-3">
+  <div class="panel-header">
+    <div class="panel-icon">💼</div>
+    <div><h2>Tus Ingresos Actuales</h2><p>Para saber qué opciones de pago son viables y qué solución se ajusta mejor a tu realidad económica hoy.</p></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Situación laboral</div>
+    <div class="field"><label>¿Cómo estás trabajando actualmente? <span class="req">*</span></label>
+      <div class="chips">
+        <label><input type="radio" name="p3_empleo" value="Empleado con contrato fijo"> 👔 Contrato fijo</label>
+        <label><input type="radio" name="p3_empleo" value="Empleado con contrato temporal"> 📅 Contrato temporal</label>
+        <label><input type="radio" name="p3_empleo" value="Independiente o freelance"> 🧑‍💻 Independiente</label>
+        <label><input type="radio" name="p3_empleo" value="Tengo mi propio negocio"> 🏪 Negocio propio</label>
+        <label><input type="radio" name="p3_empleo" value="Trabajo informal"> 🔧 Informal</label>
+        <label><input type="radio" name="p3_empleo" value="Pensionado"> 👴 Pensionado</label>
+        <label><input type="radio" name="p3_empleo" value="Sin empleo actualmente"> ❌ Sin empleo</label>
+      </div>
+    </div>
+    <div class="field"><label>¿Tus ingresos han bajado recientemente?</label>
+      <div class="chips">
+        <label><input type="radio" name="p3_bajaIngreso" value="No, están igual"> ✅ No, están igual</label>
+        <label><input type="radio" name="p3_bajaIngreso" value="Bajaron un poco"> 📉 Bajaron un poco</label>
+        <label><input type="radio" name="p3_bajaIngreso" value="Bajaron bastante"> 📉📉 Bajaron bastante</label>
+        <label><input type="radio" name="p3_bajaIngreso" value="Los perdí completamente"> ❌ Los perdí completamente</label>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Ingresos del hogar</div>
+    <div class="grid-2">
+      <div class="field"><label>Tu ingreso mensual fijo <span class="req">*</span></label>
+        <div class="money-wrap"><div class="money-pre">COP $</div><input type="number" id="p3_ingresoFijo" placeholder="Ej. 2500000"></div>
+        <div class="hint">Salario, pensión o lo que puedes comprobar</div>
+      </div>
+      <div class="field"><label>Ingresos variables o adicionales</label>
+        <div class="money-wrap"><div class="money-pre">COP $</div><input type="number" id="p3_ingresoVar" placeholder="Ej. 500000"></div>
+        <div class="hint">Ventas, arriendos, horas extra, etc.</div>
+      </div>
+    </div>
+    <div class="field"><label>¿Tu pareja u otro familiar también aporta al hogar?</label>
+      <div class="chips">
+        <label><input type="radio" name="p3_ingresoPareja" value="Sí"> Sí</label>
+        <label><input type="radio" name="p3_ingresoPareja" value="No"> No</label>
+      </div>
+    </div>
+    <div class="field"><label>Si aporta, ¿cuánto mensual?</label>
+      <div class="money-wrap"><div class="money-pre">COP $</div><input type="number" id="p3_ingresoPareja" placeholder="Ej. 1200000"></div>
+    </div>
+  </div>
+  <div class="nav-row"><button class="btn-back" onclick="goPanel(2)">← Atrás</button><button class="btn-next" onclick="goPanel(4)">Gastos →</button></div>
+</div>
+
+<!-- PANEL 4 -->
+<div class="panel" id="panel-4">
+  <div class="panel-header">
+    <div class="panel-icon">🏠</div>
+    <div><h2>Gastos Fijos del Hogar</h2><p>Para calcular cuánto dinero real te queda disponible para pagar deudas sin dejar de cubrir lo esencial.</p></div>
+  </div>
+  <div class="card">
+    <div class="card-title">¿En qué gastas tu dinero cada mes?</div>
+    <div class="grid-2">
+      <div class="field"><label>Arriendo o cuota de vivienda</label><div class="money-wrap"><div class="money-pre">COP $</div><input type="number" placeholder="0 si es propia pagada"></div></div>
+      <div class="field"><label>Alimentación del hogar</label><div class="money-wrap"><div class="money-pre">COP $</div><input type="number" placeholder="Ej. 600000"></div></div>
+      <div class="field"><label>Servicios públicos</label><div class="money-wrap"><div class="money-pre">COP $</div><input type="number" placeholder="Ej. 200000"></div></div>
+      <div class="field"><label>Transporte</label><div class="money-wrap"><div class="money-pre">COP $</div><input type="number" placeholder="Ej. 200000"></div></div>
+      <div class="field"><label>Educación (colegios, etc.)</label><div class="money-wrap"><div class="money-pre">COP $</div><input type="number" placeholder="Ej. 300000"></div></div>
+      <div class="field"><label>Salud (EPS, medicamentos)</label><div class="money-wrap"><div class="money-pre">COP $</div><input type="number" placeholder="Ej. 100000"></div></div>
+    </div>
+    <div class="field"><label>Otros gastos que no pueden faltar</label><input type="text" placeholder="Ej. Internet, celular, cuidado de familiar..."></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Realidad financiera del mes</div>
+    <div class="field"><label>¿Cómo te sientes con lo que te queda libre después de pagar todo?</label>
+      <div class="chips">
+        <label><input type="radio" name="p4_sobrante" value="Me queda para vivir cómodo"> ✅ Me queda para vivir cómodo</label>
+        <label><input type="radio" name="p4_sobrante" value="Apenas para lo básico"> ⚠️ Apenas para lo básico</label>
+        <label><input type="radio" name="p4_sobrante" value="No alcanza, pido prestado para el mes"> 🔴 No alcanza, pido prestado para el mes</label>
+        <label><input type="radio" name="p4_sobrante" value="Usando ahorros o vendiendo cosas para sobrevivir"> 🆘 Usando ahorros o vendiendo cosas</label>
+      </div>
+    </div>
+  </div>
+  <div class="nav-row"><button class="btn-back" onclick="goPanel(3)">← Atrás</button><button class="btn-next" onclick="goPanel(5)">Historial →</button></div>
+</div>
+
+<!-- PANEL 5 -->
+<div class="panel" id="panel-5">
+  <div class="panel-header">
+    <div class="panel-icon">📊</div>
+    <div><h2>Tu Historial Crediticio</h2><p>Este panel nos permite ver qué puertas están abiertas para ti hoy en el sistema financiero.</p></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Situación en centrales de riesgo</div>
+    <div class="field"><label>¿Cómo estás en DataCrédito o Transunión? <span class="req">*</span></label>
+      <div class="chips">
+        <label><input type="radio" name="p5_central" value="Positivo, sin reportes negativos"> ✅ Positivo, sin reportes negativos</label>
+        <label><input type="radio" name="p5_central" value="Tengo reportes negativos activos"> 🔴 Tengo reportes negativos activos</label>
+        <label><input type="radio" name="p5_central" value="Los pagué pero el reporte sigue"> ⚠️ Los pagué pero el reporte sigue</label>
+        <label><input type="radio" name="p5_central" value="No sé cómo estoy"> ❓ No sé cómo estoy</label>
+        <label><input type="radio" name="p5_central" value="Nunca he tenido crédito formal"> 🆕 Nunca he tenido crédito formal</label>
+      </div>
+    </div>
+    <div class="field"><label>Si tienes reporte negativo, ¿ya pagaste esa deuda?</label>
+      <div class="chips">
+        <label><input type="radio" name="p5_pagado" value="Sí, ya la pagué"> ✅ Sí, ya la pagué</label>
+        <label><input type="radio" name="p5_pagado" value="No, todavía la debo"> ❌ No, todavía la debo</label>
+        <label><input type="radio" name="p5_pagado" value="N/A"> N/A</label>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Acceso al sistema financiero</div>
+    <div class="field"><label>¿Tienes cuenta bancaria activa?</label>
+      <div class="chips">
+        <label><input type="radio" name="p5_cuenta" value="Cuenta de ahorros"> 🏦 Cuenta de ahorros</label>
+        <label><input type="radio" name="p5_cuenta" value="Cuenta corriente"> 💼 Cuenta corriente</label>
+        <label><input type="radio" name="p5_cuenta" value="Solo billetera digital"> 📱 Solo billetera digital</label>
+        <label><input type="radio" name="p5_cuenta" value="No tengo cuenta"> ❌ No tengo cuenta</label>
+      </div>
+    </div>
+    <div class="field"><label>¿Algún banco te ha bloqueado la cuenta o embargado salario?</label>
+      <div class="chips">
+        <label><input type="radio" name="p5_bloqueo" value="No"> ✅ No</label>
+        <label><input type="radio" name="p5_bloqueo" value="Me bloquearon la cuenta"> 🔒 Me bloquearon la cuenta</label>
+        <label><input type="radio" name="p5_bloqueo" value="Me embargaron salario"> ⛔ Me embargaron salario</label>
+      </div>
+    </div>
+    <div class="field"><label>¿Tienes algún activo que podría usarse como respaldo?</label>
+      <div class="chips">
+        <label><input type="checkbox" name="p5_activos" value="Vehículo libre de prenda"> 🚗 Vehículo libre de prenda</label>
+        <label><input type="checkbox" name="p5_activos" value="Inmueble propio"> 🏠 Inmueble propio</label>
+        <label><input type="checkbox" name="p5_activos" value="CDT o ahorros"> 💰 CDT o ahorros</label>
+        <label><input type="checkbox" name="p5_activos" value="Ninguno"> ❌ Ninguno</label>
+      </div>
+    </div>
+  </div>
+  <div class="nav-row"><button class="btn-back" onclick="goPanel(4)">← Atrás</button><button class="btn-next" onclick="goPanel(6)">Contexto →</button></div>
+</div>
+
+<!-- PANEL 6 -->
+<div class="panel" id="panel-6">
+  <div class="panel-header">
+    <div class="panel-icon">🎯</div>
+    <div><h2>Lo que Esperas y tu Contexto</h2><p>Para darte una solución que funcione de verdad, necesito saber qué quieres lograr y cualquier detalle que consideres importante.</p></div>
+  </div>
+  <div class="card">
+    <div class="card-title">¿Qué esperas de esta asesoría?</div>
+    <div class="field"><label>¿Qué resultado esperas? <span class="req">*</span></label>
+      <div class="chips">
+        <label><input type="checkbox" name="p6_expectativa" value="Un plan claro para salir de todas mis deudas"> 🗺️ Un plan claro para salir de deudas</label>
+        <label><input type="checkbox" name="p6_expectativa" value="Saber si puedo unificar con un crédito"> 💳 Saber si puedo unificar con un crédito</label>
+        <label><input type="checkbox" name="p6_expectativa" value="Aprender a negociar con los bancos"> 🤝 Aprender a negociar con los bancos</label>
+        <label><input type="checkbox" name="p6_expectativa" value="Salir del gota a gota sin más problemas"> ⚠️ Salir del gota a gota</label>
+        <label><input type="checkbox" name="p6_expectativa" value="Limpiar mi nombre en DataCrédito"> 🧹 Limpiar mi nombre en centrales de riesgo</label>
+        <label><input type="checkbox" name="p6_expectativa" value="Conocer mis opciones legales"> ⚖️ Conocer mis opciones legales</label>
+        <label><input type="checkbox" name="p6_expectativa" value="Que alguien me diga por dónde empezar"> 🤲 Que alguien me diga por dónde empezar</label>
+      </div>
+    </div>
+    <div class="field"><label>¿Estarías dispuesto/a a cambiar hábitos si es necesario?</label>
+      <div class="chips">
+        <label><input type="radio" name="p6_disposicion" value="Sí, haré lo que sea necesario"> ✅ Sí, haré lo que sea necesario</label>
+        <label><input type="radio" name="p6_disposicion" value="Sí, dentro de lo posible"> 👍 Sí, dentro de lo posible</label>
+        <label><input type="radio" name="p6_disposicion" value="Depende de qué me pidan"> 🤔 Depende de qué me pidan</label>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Cuéntame lo que no cabe en las preguntas</div>
+    <div class="field">
+      <label>¿Hay algo más que deba saber antes de nuestra reunión?</label>
+      <textarea id="p6_comentarios" placeholder="Fechas límite, personas que te presionan, miedos, lo que sientes que es importante que yo sepa..."></textarea>
+      <div class="hint">Todo lo que compartas aquí es confidencial con el equipo de SafeFin. No hay detalles pequeños.</div>
+    </div>
+  </div>
+
+  <div class="error-msg" id="errorMsg2">⚠️ Hubo un problema al enviar. Por favor intenta de nuevo.</div>
+
+  <div class="nav-row">
+    <button class="btn-back" onclick="goPanel(5)">← Atrás</button>
+    <button class="btn-finish" id="btnFinalizar" onclick="finalizar()">✅ Enviar y listo</button>
+  </div>
+</div>
+
+<!-- SUCCESS -->
+<div class="success-screen" id="successScreen">
+  <div class="big-check">✓</div>
+  <h2>Formulario completo.<br>Ya estamos trabajando.</h2>
+  <p>Con todo esto que nos contaste podemos llegar a la reunión con opciones concretas para tu situación. No con más preguntas — con respuestas.</p>
+  <div class="next-steps">
+    <h3>Lo que analizaré antes de verte</h3>
+    <div class="step-item"><div class="step-num">1</div><div>Cuánto debes en total real y a quiénes se les debe priorizar primero</div></div>
+    <div class="step-item"><div class="step-num">2</div><div>Si tienes capacidad para un crédito de consolidación o si hay que negociar directamente con los acreedores</div></div>
+    <div class="step-item"><div class="step-num">3</div><div>Cómo salir del gota a gota de la forma más segura y rápida posible</div></div>
+    <div class="step-item"><div class="step-num">4</div><div>Qué acuerdos de pago puedes pedirle a los bancos y cómo hacerlo</div></div>
+    <div class="step-item"><div class="step-num">5</div><div>Cuándo y cómo se limpia tu nombre en DataCrédito según tu caso específico</div></div>
+  </div>
+  <button class="btn-reset" onclick="location.reload()">Nuevo formulario</button>
+</div>
+
+</div>
+
+<script>
+let cur = 1;
+const total = 6;
+
+function goPanel(n) {
+  document.getElementById('panel-' + cur).classList.remove('active');
+  document.getElementById('tab-' + cur).classList.remove('active');
+  cur = n;
+  document.getElementById('panel-' + n).classList.add('active');
+  document.getElementById('tab-' + n).classList.add('active');
+  const pct = Math.round(((n - 1) / total) * 100);
+  document.getElementById('miniFill').style.width = pct + '%';
+  document.getElementById('pctLabel').textContent = pct + '%';
+  document.getElementById('tabsNav').scrollTo({ left: (n - 1) * 90, behavior: 'smooth' });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function addRow() {
+  const tbody = document.getElementById('debtBody');
+  const row = document.createElement('tr');
+  row.innerHTML = `<td><input type="text" placeholder="Entidad o persona"></td><td><select><option value="">Tipo...</option><option>Crédito de consumo</option><option>Microcrédito</option><option>Tarjeta de crédito</option><option>Libranza</option><option>Hipotecario</option><option>Vehículo</option><option>Cooperativa</option><option>Gota a gota / informal</option><option>Deuda con familiar</option></select></td><td><input type="number" placeholder="$"></td><td><input type="number" placeholder="$"></td><td><select><option>Al día</option><option>En mora</option><option>Ya no pago</option></select></td><td><input type="number" placeholder="0" min="0"></td><td><button class="del-row" onclick="delRow(this)">✕</button></td>`;
+  tbody.appendChild(row);
+}
+
+function delRow(btn) { btn.closest('tr').remove(); }
+
+// Recopilar tabla de deudas como texto
+function getDebtTableText() {
+  const rows = document.querySelectorAll('#debtBody tr');
+  if (!rows.length) return 'No ingresó deudas';
+  let lines = [];
+  rows.forEach((row, i) => {
+    const inputs = row.querySelectorAll('input, select');
+    const entidad = inputs[0]?.value || '—';
+    const tipo = inputs[1]?.value || '—';
+    const saldo = inputs[2]?.value ? '$' + parseInt(inputs[2].value).toLocaleString('es-CO') : '—';
+    const cuota = inputs[3]?.value ? '$' + parseInt(inputs[3].value).toLocaleString('es-CO') : '—';
+    const estado = inputs[4]?.value || '—';
+    const meses = inputs[5]?.value || '0';
+    lines.push(`Deuda ${i+1}: ${entidad} | ${tipo} | Saldo: ${saldo} | Cuota: ${cuota} | Estado: ${estado} | Meses atraso: ${meses}`);
+  });
+  return lines.join('\n');
+}
+
+function getChecked(name) {
+  const checked = [...document.querySelectorAll(`input[name="${name}"]:checked`)];
+  return checked.map(i => i.value).join(', ') || 'No indicado';
+}
+
+async function finalizar() {
+  const btn = document.getElementById('btnFinalizar');
+  const errorMsg = document.getElementById('errorMsg2');
+  errorMsg.style.display = 'none';
+
+  const nombre = document.getElementById('p1_nombre').value;
+  const telefono = document.getElementById('p1_telefono').value;
+
+  if (!nombre || !telefono) {
+    errorMsg.textContent = '⚠️ Por favor regresa al paso 1 y completa tu nombre y teléfono.';
+    errorMsg.style.display = 'block';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Enviando... ⏳';
+
+  const data = {
+    _subject: '📋 SafeFin · Nueva Reunión de Deudas — ' + nombre,
+    '01_Nombre': nombre,
+    '02_Telefono': telefono,
+    '03_Ciudad': document.getElementById('p1_ciudad').value || '—',
+    '04_Edad': document.getElementById('p1_edad').value || '—',
+    '05_Dependientes': getChecked('p1_dependientes'),
+    '06_Problema_Principal': getChecked('p1_problema'),
+    '07_Tiempo_Con_El_Problema': getChecked('p1_tiempo'),
+    '08_Origen_Del_Problema': getChecked('p1_origen'),
+    '09_Intentos_Previos': getChecked('p1_intentos'),
+    '10_Tabla_De_Deudas': getDebtTableText(),
+    '11_Tarjetas_Activas': getChecked('p2_numTC'),
+    '12_Estado_Tarjetas': getChecked('p2_estadoTC'),
+    '13_Gota_A_Gota': getChecked('p2_gotaGota'),
+    '14_Amenazas_O_Presiones': getChecked('p2_amenazas'),
+    '15_Tipo_Empleo': getChecked('p3_empleo'),
+    '16_Baja_De_Ingresos': getChecked('p3_bajaIngreso'),
+    '17_Ingreso_Fijo': document.getElementById('p3_ingresoFijo').value ? '$' + parseInt(document.getElementById('p3_ingresoFijo').value).toLocaleString('es-CO') : '—',
+    '18_Ingreso_Variable': document.getElementById('p3_ingresoVar').value ? '$' + parseInt(document.getElementById('p3_ingresoVar').value).toLocaleString('es-CO') : '—',
+    '19_Dinero_Disponible': getChecked('p4_sobrante'),
+    '20_Central_Riesgo': getChecked('p5_central'),
+    '21_Deuda_Reporte_Pagada': getChecked('p5_pagado'),
+    '22_Cuenta_Bancaria': getChecked('p5_cuenta'),
+    '23_Bloqueo_O_Embargo': getChecked('p5_bloqueo'),
+    '24_Activos': getChecked('p5_activos'),
+    '25_Expectativas': getChecked('p6_expectativa'),
+    '26_Disposicion_Al_Cambio': getChecked('p6_disposicion'),
+    '27_Comentarios_Adicionales': document.getElementById('p6_comentarios').value || '—',
+  };
+
+  try {
+    const res = await fetch('https://formspree.io/f/xaqpoero', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    if (res.ok) {
+      document.getElementById('tabsNav').style.display = 'none';
+      document.querySelector('.content').innerHTML = '';
+      const s = document.createElement('div');
+      s.className = 'success-screen show';
+      s.innerHTML = document.getElementById('successScreen').innerHTML;
+      document.querySelector('.content').appendChild(s);
+      document.getElementById('miniFill').style.width = '100%';
+      document.getElementById('pctLabel').textContent = '100%';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      throw new Error('Error');
+    }
+  } catch (err) {
+    errorMsg.textContent = '⚠️ Hubo un problema al enviar. Por favor intenta de nuevo.';
+    errorMsg.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = '✅ Enviar y listo';
+  }
+}
+</script>
+</body>
+</html>
